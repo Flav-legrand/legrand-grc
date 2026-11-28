@@ -35,10 +35,11 @@ function risk_badge(?int $score): string
 /** Matrice 4×4 : nombre de risques par case (brut ou résiduel). */
 function risk_matrix(bool $residual = false): array
 {
-    $l = $residual ? 'residual_likelihood' : 'likelihood';
-    $i = $residual ? 'residual_impact' : 'impact';
+    $sql = $residual
+        ? "SELECT residual_likelihood AS l, residual_impact AS i FROM risks WHERE status <> 'clos' AND residual_likelihood IS NOT NULL AND residual_impact IS NOT NULL"
+        : "SELECT likelihood AS l, impact AS i FROM risks WHERE status <> 'clos' AND likelihood IS NOT NULL AND impact IS NOT NULL";
     $m = array_fill(1, 4, array_fill(1, 4, 0));
-    foreach (all("SELECT $l AS l, $i AS i FROM risks WHERE status <> 'clos' AND $l IS NOT NULL AND $i IS NOT NULL") as $r) {
+    foreach (all($sql) as $r) {
         $m[(int) $r['l']][(int) $r['i']]++;
     }
     return $m;

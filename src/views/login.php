@@ -9,5 +9,14 @@
     <label>Mot de passe<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn primary block" type="submit">Se connecter</button>
   </form>
+  <?php if (getenv('DEMO_PASSWORD')): ?>
+  <div class="flash ok">
+    <strong>Démonstration en lecture seule</strong><br>
+    E-mail : <code>demo@legrand-grc.local</code><br>
+    Mot de passe : <code><?= e((string) getenv('DEMO_PASSWORD')) ?></code><br>
+    <small>Données fictives (banque de démonstration). Le code source est sur
+    <a href="https://github.com/Flav-legrand/legrand-grc" rel="noopener">GitHub</a>.</small>
+  </div>
+  <?php endif; ?>
   <p class="tiny muted">Accès réservé. Toutes les actions sont journalisées.</p>
 </div>

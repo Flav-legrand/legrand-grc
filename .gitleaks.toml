@@ -1,0 +1,9 @@
+# Règles Gitleaks par défaut + une seule exception, volontaire et documentée :
+# le mot de passe du compte de démonstration PUBLIC (lecture seule, données fictives),
+# affiché sur la page de connexion de https://grc.legrand-k8s.duckdns.org.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Mot de passe public du compte de démonstration en lecture seule"
+regexes = ['''Demo-Legrand-2026''']

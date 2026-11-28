@@ -1,0 +1,84 @@
+# Démonstration publique de Legrand GRC sur k3s (même serveur que Legrand$)
+# https://DOMAINE_GRC — certificat Let's Encrypt obtenu par le Traefik de k3s.
+# Base SQLite dans un volume temporaire : la démo repart des données fictives à chaque redémarrage.
+# IMAGE_TAG et DOMAINE_GRC sont remplacés par le pipeline du dépôt d'infrastructure du cluster :
+# Flav-legrand/banque-mobile-money-devops → .github/workflows/deploy-grc.yml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: legrand-grc
+  labels: {marque: legrand}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grc
+  namespace: legrand-grc
+  labels: {app: grc, marque: legrand}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}             # une seule base SQLite : jamais deux pods en même temps
+  selector:
+    matchLabels: {app: grc}
+  template:
+    metadata:
+      labels: {app: grc, marque: legrand}
+    spec:
+      enableServiceLinks: false
+      containers:
+      - name: grc
+        image: ghcr.io/flav-legrand/legrand-grc:IMAGE_TAG
+        command: ["sh", "/var/www/app/docker/demo-entrypoint.sh"]
+        env:
+          - {name: DB_DSN, value: "sqlite:/data/legrand_grc.sqlite"}
+          - {name: FORCE_HTTPS, value: "1"}                 # cookie Secure + HSTS
+          - {name: DEMO_PASSWORD, value: "Demo-Legrand-2026"} # compte visiteur PUBLIC, lecture seule
+        ports:
+          - containerPort: 80
+        readinessProbe:
+          tcpSocket: {port: 80}
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 20m, memory: 64Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+        volumeMounts:
+          - {name: donnees, mountPath: /data}
+      volumes:
+        - name: donnees
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grc
+  namespace: legrand-grc
+spec:
+  selector: {app: grc}
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grc
+  namespace: legrand-grc
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.certresolver: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [DOMAINE_GRC]
+  rules:
+    - host: DOMAINE_GRC
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grc
+                port:
+                  number: 80

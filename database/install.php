@@ -20,10 +20,15 @@ $reset = in_array('--reset', $argv, true);
 $sqlite = str_starts_with(config('db_dsn'), 'sqlite:');
 $pdo = db();
 
-$tables = ['requirement_controls', 'risk_controls', 'findings', 'audits', 'risks', 'requirements', 'controls', 'assets', 'audit_log', 'login_attempts', 'users'];
 if ($reset) {
-    foreach ($tables as $t) {
-        $pdo->exec("DROP TABLE IF EXISTS $t");
+    // Ordre imposé par les clés étrangères ; requêtes statiques
+    foreach ([
+        'DROP TABLE IF EXISTS requirement_controls', 'DROP TABLE IF EXISTS risk_controls', 'DROP TABLE IF EXISTS findings',
+        'DROP TABLE IF EXISTS audits', 'DROP TABLE IF EXISTS risks', 'DROP TABLE IF EXISTS requirements',
+        'DROP TABLE IF EXISTS controls', 'DROP TABLE IF EXISTS assets', 'DROP TABLE IF EXISTS audit_log',
+        'DROP TABLE IF EXISTS login_attempts', 'DROP TABLE IF EXISTS users',
+    ] as $drop) {
+        $pdo->exec($drop);
     }
     echo "Tables supprimées.\n";
 }
@@ -55,6 +60,13 @@ if ($demo) {
     $accounts[] = ['Elyse Flav-Legrand Mongouo', 'rssi@legrand-grc.local', 'rssi'];
     $accounts[] = ['Auditeur interne', 'auditeur@legrand-grc.local', 'auditeur'];
     $accounts[] = ['Direction générale', 'dg@legrand-grc.local', 'lecteur'];
+}
+// Démonstration publique : compte « visiteur » en lecture seule, mot de passe connu (variable DEMO_PASSWORD)
+$demoPwd = (string) getenv('DEMO_PASSWORD');
+if ($demo && $demoPwd !== '') {
+    q('INSERT INTO users (full_name, email, password_hash, role, is_active, created_at) VALUES (?,?,?,?,1,?)',
+        ['Visiteur (démonstration)', 'demo@legrand-grc.local', password_hash($demoPwd, PASSWORD_DEFAULT), 'lecteur', now()]);
+    echo "Compte de démonstration en lecture seule : demo@legrand-grc.local\n";
 }
 echo "\nComptes créés (notez ces mots de passe, ils ne seront plus affichés) :\n";
 foreach ($accounts as [$name, $email, $role]) {
