@@ -6,7 +6,7 @@ Les données de démonstration décrivent une banque fictive de Brazzaville (cor
 
 ## Démonstration en ligne
 
-**https://legrand-grc.duckdns.org** (HTTPS, certificat Let's Encrypt)
+**https://grc.legrand-k8s.duckdns.org** (HTTPS, certificat Let's Encrypt)
 
 | Compte de démonstration (lecture seule) | |
 |---|---|
@@ -16,8 +16,10 @@ Les données de démonstration décrivent une banque fictive de Brazzaville (cor
 Le visiteur voit tout le SMSI (risques, cartographie, 93 mesures, RGSSI, audits, rapport DG) sans pouvoir rien modifier ;
 le journal d'audit et la gestion des comptes restent réservés à l'administrateur. Données entièrement fictives.
 
-Hébergement : conteneur sur **Kubernetes (k3s, AWS EC2)**, derrière Traefik ; image construite et déployée
-automatiquement par GitHub Actions après la CI sécurité (`.github/workflows/deploy-demo.yml`, `deploiement/k8s-demo.yaml`).
+Hébergement : conteneur sur **Kubernetes (k3s, AWS EC2)**, derrière Traefik, sur le même cluster que
+[Legrand$](https://github.com/Flav-legrand/banque-mobile-money-devops). Le manifeste est ici (`deploiement/k8s-demo.yaml`) ;
+l'image est construite et déployée par le pipeline du dépôt d'infrastructure du cluster
+([`deploy-grc.yml`](https://github.com/Flav-legrand/banque-mobile-money-devops/blob/main/.github/workflows/deploy-grc.yml)).
 
 ![Tableau de bord](docs/captures/tableau-de-bord.png)
 
