@@ -1,0 +1,93 @@
+# Démonstration publique : https://legrand-grc.duckdns.org (k3s sur AWS EC2, même serveur que Legrand$)
+# Se lance quand la « CI sécurité » (lint, tests, Semgrep, Gitleaks) a réussi sur main,
+# ou à la main depuis l'onglet Actions (« Run workflow »).
+# Secrets nécessaires dans le dépôt : EC2_SSH_KEY (clé SSH du serveur k3s).
+name: Deploiement demo (k3s)
+
+on:
+  workflow_run:
+    workflows: ["CI sécurité"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploiement-demo
+
+env:
+  K8S_HOST: 16.16.172.38                  # IP publique du serveur k3s (legrand-k8s)
+  DOMAINE_GRC: legrand-grc.duckdns.org    # sous-domaine DuckDNS de la démo
+
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: tag
+        run: echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construire et publier l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/flav-legrand/legrand-grc:latest
+            ghcr.io/flav-legrand/legrand-grc:${{ steps.tag.outputs.tag }}
+
+  deployer:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.image.outputs.tag }}
+      - name: Préparer le manifeste
+        run: |
+          sed -i "s/IMAGE_TAG/${{ needs.image.outputs.tag }}/g; s/DOMAINE_GRC/${DOMAINE_GRC}/g" deploiement/k8s-demo.yaml
+          grep -E "image:|host:" deploiement/k8s-demo.yaml
+      - name: Copier le manifeste sur le serveur k3s
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ env.K8S_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "deploiement/k8s-demo.yaml"
+          target: "/home/ubuntu/legrand-grc"
+      - name: Appliquer et vérifier en HTTPS
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          D: ${{ env.DOMAINE_GRC }}
+        with:
+          host: ${{ env.K8S_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: D
+          command_timeout: 10m
+          script: |
+            set -e
+            export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+            kubectl apply -f /home/ubuntu/legrand-grc/deploiement/k8s-demo.yaml
+            kubectl -n legrand-grc rollout status deployment/grc --timeout=300s
+            kubectl -n legrand-grc get pods,svc,ingress
+            for i in $(seq 1 36); do
+              if curl -sf -o /dev/null --resolve "$D:443:127.0.0.1" "https://$D/index.php?page=login"; then
+                echo "DEMO EN LIGNE : https://$D"; exit 0
+              fi
+              sleep 5
+            done
+            kubectl -n legrand-grc logs deployment/grc --tail=30 | grep -v "Lg-" || true
+            kubectl -n kube-system logs deployment/traefik --tail=20 || true
+            exit 1
