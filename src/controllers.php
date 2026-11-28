@@ -470,16 +470,17 @@ function page_journal(): void
 /** Suppression centralisée (POST + CSRF + permission + journalisation). */
 function page_delete(): void
 {
+    // Requêtes entièrement statiques (aucun nom de table construit dynamiquement)
     $map = [
-        'asset' => ['assets', 'write', 'assets'],
-        'risk' => ['risks', 'write', 'risks'],
-        'requirement' => ['requirements', 'write', 'requirements'],
-        'audit' => ['audits', 'audit_write', 'audits'],
-        'finding' => ['findings', 'audit_write', 'audits'],
+        'asset' => ['DELETE FROM assets WHERE id = ?', 'write', 'assets'],
+        'risk' => ['DELETE FROM risks WHERE id = ?', 'write', 'risks'],
+        'requirement' => ['DELETE FROM requirements WHERE id = ?', 'write', 'requirements'],
+        'audit' => ['DELETE FROM audits WHERE id = ?', 'audit_write', 'audits'],
+        'finding' => ['DELETE FROM findings WHERE id = ?', 'audit_write', 'audits'],
     ];
     $type = (string) ($_POST['type'] ?? '');
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($map[$type])) redirect('dashboard');
-    [$table, $perm, $back] = $map[$type];
+    [$deleteSql, $perm, $back] = $map[$type];
     require_perm($perm);
     $id = (int) ($_POST['id'] ?? 0);
     db()->beginTransaction();
@@ -490,7 +491,7 @@ function page_delete(): void
         'audit' => q('DELETE FROM findings WHERE audit_id = ?', [$id]),
         default => null,
     };
-    q("DELETE FROM $table WHERE id = ?", [$id]); // $table provient d'une liste blanche
+    q($deleteSql, [$id]);
     db()->commit();
     log_action('suppression', $type, $id);
     flash('Élément supprimé.');
