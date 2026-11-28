@@ -1,7 +1,8 @@
 # Démonstration publique de Legrand GRC sur k3s (même serveur que Legrand$)
 # https://DOMAINE_GRC — certificat Let's Encrypt obtenu par le Traefik de k3s.
 # Base SQLite dans un volume temporaire : la démo repart des données fictives à chaque redémarrage.
-# IMAGE_TAG et DOMAINE_GRC sont remplacés par le pipeline (.github/workflows/deploy-demo.yml).
+# IMAGE_TAG et DOMAINE_GRC sont remplacés par le pipeline du dépôt d'infrastructure du cluster :
+# Flav-legrand/banque-mobile-money-devops → .github/workflows/deploy-grc.yml
 apiVersion: v1
 kind: Namespace
 metadata:
