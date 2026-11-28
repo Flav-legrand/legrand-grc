@@ -4,6 +4,21 @@ Plateforme web de **gouvernance, gestion des risques et conformité** pour un RS
 
 Les données de démonstration décrivent une banque fictive de Brazzaville (core banking, passerelle Mobile Money, coupures électriques, prestataire d'infogérance…).
 
+## Démonstration en ligne
+
+**https://legrand-grc.duckdns.org** (HTTPS, certificat Let's Encrypt)
+
+| Compte de démonstration (lecture seule) | |
+|---|---|
+| E-mail | `demo@legrand-grc.local` |
+| Mot de passe | `Demo-Legrand-2026` |
+
+Le visiteur voit tout le SMSI (risques, cartographie, 93 mesures, RGSSI, audits, rapport DG) sans pouvoir rien modifier ;
+le journal d'audit et la gestion des comptes restent réservés à l'administrateur. Données entièrement fictives.
+
+Hébergement : conteneur sur **Kubernetes (k3s, AWS EC2)**, derrière Traefik ; image construite et déployée
+automatiquement par GitHub Actions après la CI sécurité (`.github/workflows/deploy-demo.yml`, `deploiement/k8s-demo.yaml`).
+
 ![Tableau de bord](docs/captures/tableau-de-bord.png)
 
 ## Ce que le projet démontre
