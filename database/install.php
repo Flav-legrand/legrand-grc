@@ -56,6 +56,13 @@ if ($demo) {
     $accounts[] = ['Auditeur interne', 'auditeur@legrand-grc.local', 'auditeur'];
     $accounts[] = ['Direction générale', 'dg@legrand-grc.local', 'lecteur'];
 }
+// Démonstration publique : compte « visiteur » en lecture seule, mot de passe connu (variable DEMO_PASSWORD)
+$demoPwd = (string) getenv('DEMO_PASSWORD');
+if ($demo && $demoPwd !== '') {
+    q('INSERT INTO users (full_name, email, password_hash, role, is_active, created_at) VALUES (?,?,?,?,1,?)',
+        ['Visiteur (démonstration)', 'demo@legrand-grc.local', password_hash($demoPwd, PASSWORD_DEFAULT), 'lecteur', now()]);
+    echo "Compte de démonstration en lecture seule : demo@legrand-grc.local\n";
+}
 echo "\nComptes créés (notez ces mots de passe, ils ne seront plus affichés) :\n";
 foreach ($accounts as [$name, $email, $role]) {
     $pwd = 'Lg-' . bin2hex(random_bytes(5)) . '!' . random_int(10, 99) . 'A';
