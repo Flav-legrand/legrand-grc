@@ -20,10 +20,15 @@ $reset = in_array('--reset', $argv, true);
 $sqlite = str_starts_with(config('db_dsn'), 'sqlite:');
 $pdo = db();
 
-$tables = ['requirement_controls', 'risk_controls', 'findings', 'audits', 'risks', 'requirements', 'controls', 'assets', 'audit_log', 'login_attempts', 'users'];
 if ($reset) {
-    foreach ($tables as $t) {
-        $pdo->exec("DROP TABLE IF EXISTS $t");
+    // Ordre imposé par les clés étrangères ; requêtes statiques
+    foreach ([
+        'DROP TABLE IF EXISTS requirement_controls', 'DROP TABLE IF EXISTS risk_controls', 'DROP TABLE IF EXISTS findings',
+        'DROP TABLE IF EXISTS audits', 'DROP TABLE IF EXISTS risks', 'DROP TABLE IF EXISTS requirements',
+        'DROP TABLE IF EXISTS controls', 'DROP TABLE IF EXISTS assets', 'DROP TABLE IF EXISTS audit_log',
+        'DROP TABLE IF EXISTS login_attempts', 'DROP TABLE IF EXISTS users',
+    ] as $drop) {
+        $pdo->exec($drop);
     }
     echo "Tables supprimées.\n";
 }
