@@ -7,7 +7,9 @@ require ROOT . '/src/controllers.php';
 send_security_headers();
 start_secure_session();
 
-if (config('force_https') && ($_SERVER['HTTPS'] ?? '') !== 'on' && PHP_SAPI !== 'cli-server') {
+// Derrière un proxy (Traefik), le HTTPS est terminé avant PHP : on se fie aussi à X-Forwarded-Proto
+$https_proxy = strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+if (config('force_https') && ($_SERVER['HTTPS'] ?? '') !== 'on' && !$https_proxy && PHP_SAPI !== 'cli-server') {
     header('Location: https://' . ($_SERVER['HTTP_HOST'] ?? '') . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
     exit;
 }
